@@ -207,9 +207,7 @@ public class Fish : MonoBehaviour
 
     bool CanBeHarpoonCaught()
     {
-        return fishType.species == FishSpecies.Pufferfish ||
-               fishType.species == FishSpecies.Swordfish ||
-               fishType.behavior != FishBehavior.Aggressive;
+        return true;
     }
 
     void PickWanderDir()

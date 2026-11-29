@@ -105,7 +105,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cb5a074e1320f74f93c0eca8facf416, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Fish
-  fishType: {fileID: 11400000, guid: 6b52d916cdc777641ab2811219dbfefa, type: 2}
+  fishType: {fileID: 11400000, guid: 5019f5abe32db0e4bb3c77862ab08e4a, type: 2}
   baseSpeed: 2
   pickupSpeed: 8
   steeringAcceleration: 12
