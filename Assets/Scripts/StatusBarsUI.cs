@@ -11,7 +11,7 @@ public class StatusBarsUI : MonoBehaviour
     void Start()
     {
         if (player == null)
-            player = FindFirstObjectByType<Player>();
+            player = FindAnyObjectByType<Player>();
     }
 
     void Update()

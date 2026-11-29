@@ -14,7 +14,7 @@ public class ExitWaterButton : MonoBehaviour
             return;
 
         if (player == null)
-            player = FindFirstObjectByType<Player>();
+            player = FindAnyObjectByType<Player>();
 
         if (player == null || pierSpawn == null)
         {

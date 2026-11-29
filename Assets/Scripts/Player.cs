@@ -12,6 +12,10 @@ public class Player : MonoBehaviour
     public float dashCooldown = 1f;
     public float doubleClickTime = 0.25f;
 
+    private Vector3 underwaterVelocityRef;
+private float pierAcceleration = 30f; // ускорение на пирсе
+private float pierSlowRadius = 1.5f;  // радиус замедления у цели
+
     [Header("Stats")]
     public float oxygen;
     public float maxoxygen = 100f;
@@ -56,7 +60,7 @@ public class Player : MonoBehaviour
     void Start()
     {
         body = GetComponent<Rigidbody2D>();
-        harpoon = FindFirstObjectByType<Harpoon>();
+        harpoon = FindAnyObjectByType<Harpoon>();
         playerBounds = GetComponent<PlayerBounds>();
         ApplyUpgradeStats();
 
@@ -106,40 +110,57 @@ public class Player : MonoBehaviour
         HandleUnderwaterInput();
     }
 
-    void FixedUpdate()
+void FixedUpdate()
+{
+    if (!gameplayEnabled || !isOnPier || body == null)
+        return;
+
+    if (!isMoving)
     {
-        if (!gameplayEnabled || !isOnPier || body == null)
-            return;
-
-        if (!isMoving)
-        {
-            body.linearVelocity = new Vector2(
-                0f,
-                body.linearVelocity.y
-            );
-
-            return;
-        }
-
-        float difference = targetPoint.x - transform.position.x;
-
-        if (Mathf.Abs(difference) < 0.08f)
-        {
-            body.linearVelocity = new Vector2(
-                0f,
-                body.linearVelocity.y
-            );
-
-            return;
-        }
-
-        float direction = Mathf.Sign(difference);
-
-        body.linearVelocity = new Vector2(
-            direction * CurrentSpeed(),
-            body.linearVelocity.y
+        // плавно гасим горизонтальную скорость
+        float vx = Mathf.MoveTowards(
+            body.linearVelocity.x,
+            0f,
+            pierAcceleration * Time.fixedDeltaTime
         );
+
+        body.linearVelocity = new Vector2(vx, body.linearVelocity.y);
+        return;
     }
+
+    float difference = targetPoint.x - transform.position.x;
+    float distance = Mathf.Abs(difference);
+
+    if (distance < 0.02f)
+    {
+        float vx = Mathf.MoveTowards(
+            body.linearVelocity.x,
+            0f,
+            pierAcceleration * Time.fixedDeltaTime
+        );
+
+        body.linearVelocity = new Vector2(vx, body.linearVelocity.y);
+
+        if (Mathf.Abs(vx) < 0.05f)
+            isMoving = false;
+
+        return;
+    }
+
+    // замедление у цели (ease-out)
+    float t = Mathf.Clamp01(distance / pierSlowRadius);
+    float targetSpeed = Mathf.Lerp(0.5f, CurrentSpeed(), t);
+    float targetVx = Mathf.Sign(difference) * targetSpeed;
+
+    // плавный разгон/торможение
+    float newVx = Mathf.MoveTowards(
+        body.linearVelocity.x,
+        targetVx,
+        pierAcceleration * Time.fixedDeltaTime
+    );
+
+    body.linearVelocity = new Vector2(newVx, body.linearVelocity.y);
+}
     void LateUpdate()
     {
         if (!gameplayEnabled || isOnPier)
@@ -278,7 +299,7 @@ public class Player : MonoBehaviour
         }
 
         if (harpoon == null)
-            harpoon = FindFirstObjectByType<Harpoon>();
+            harpoon = FindAnyObjectByType<Harpoon>();
 
         if (harpoon != null)
             harpoon.SetAvailable(!value);

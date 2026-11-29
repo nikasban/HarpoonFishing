@@ -122,7 +122,7 @@ public class Harpoon : MonoBehaviour
 
     void Update()
     {
-        Debug.Log("TimeScale: " + Time.timeScale);
+
         if (player == null)
         {
             FindPlayer();
@@ -243,6 +243,7 @@ public class Harpoon : MonoBehaviour
                 }
 
                 break;
+                
         }
     }
 }

@@ -200,7 +200,7 @@ public class GameManager : MonoBehaviour
         coins -= cost;
         upgradeLevels[index]++;
 
-        Player player = FindObjectOfType<Player>();
+        Player player = FindAnyObjectByType<Player>();
 
         if (player != null)
             player.ApplyUpgradeStats();

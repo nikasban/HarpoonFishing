@@ -16,7 +16,7 @@ public class MainMenuUI : MonoBehaviour
     private void Awake()
     {
         if (player == null)
-            player = FindFirstObjectByType<Player>();
+            player = FindAnyObjectByType<Player>();
 
         if (gameplayUI != null)
             gameplayUI.SetActive(false);

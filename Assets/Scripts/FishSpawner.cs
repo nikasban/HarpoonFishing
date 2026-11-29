@@ -16,6 +16,8 @@ public class FishSpawnZone
 public class FishSpawner : MonoBehaviour
 {
     public Transform player;
+    [Tooltip("Скрипт игрока. Если null — ищется автоматически на player.")]
+    public Player playerScript;
     public float minX = -30f;
     public float maxX = 30f;
     public float spawnInterval = 2f;
@@ -69,11 +71,21 @@ public class FishSpawner : MonoBehaviour
             if (foundPlayer != null)
                 player = foundPlayer.transform;
         }
+
+        if (player != null && playerScript == null)
+            playerScript = player.GetComponent<Player>();
     }
 
     void Update()
     {
         if (player == null) return;
+
+        // Пока игрок на пирсе — не спавним
+        if (playerScript != null && playerScript.IsOnPier)
+        {
+            timer = spawnInterval; // сбрасываем таймер, чтобы не спавнить сразу после спуска
+            return;
+        }
 
         timer -= Time.deltaTime;
         if (timer <= 0f)
@@ -82,10 +94,9 @@ public class FishSpawner : MonoBehaviour
             TrySpawn();
         }
     }
-
     void TrySpawn()
     {
-        if (FindObjectsOfType<Fish>().Length >= maxFish)
+        if (FindObjectsByType<Fish>().Length >= maxFish)
             return;
 
         if (!TryPickSpawnPosition(out Vector3 position, out FishSpawnZone zone))
