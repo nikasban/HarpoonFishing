@@ -55,7 +55,18 @@ public class GameManager : MonoBehaviour
     [SerializeField] private List<FishType> fishCatalog = new List<FishType>();
 
     private const string SaveFileName = "game_save.json";
+    private bool hasSeenControlsHint = false;
+    public bool HasSeenControlsHint => hasSeenControlsHint;
+    public void MarkControlsHintSeen()
+    {
+        if (hasSeenControlsHint)
+            return;
 
+        hasSeenControlsHint = true;
+        SaveGame();
+
+        Debug.Log("GameManager: подсказка управления отмечена как просмотренная.");
+    }
     private string SaveFilePath =>
         Path.Combine(Application.persistentDataPath, SaveFileName);
     private const int MaxSavedCoins = 1000000000;
@@ -67,10 +78,10 @@ public class GameManager : MonoBehaviour
     {
         public int coins;
         public int[] upgradeLevels;
-
         public List<string> fishNames = new List<string>();
         public List<float> inventoryWeights = new List<float>();
         public List<int> inventorySellPrices = new List<int>();
+        public bool hasSeenControlsHint = false;
     }
     public float CurrentMaxWeight =>
         Mathf.Max(0f, maxWeight +
@@ -415,6 +426,7 @@ public class GameManager : MonoBehaviour
 
         data.coins = coins;
         data.upgradeLevels = (int[])upgradeLevels.Clone();
+        data.hasSeenControlsHint = hasSeenControlsHint;
 
         for (int i = 0; i < inventory.Count; i++)
         {
@@ -470,6 +482,7 @@ public class GameManager : MonoBehaviour
         try
         {
             string json = File.ReadAllText(SaveFilePath);
+            Debug.Log("Загружается сейв: " + SaveFilePath);
 
             if (string.IsNullOrWhiteSpace(json))
             {
@@ -484,6 +497,7 @@ public class GameManager : MonoBehaviour
             }
 
             SaveData data = JsonUtility.FromJson<SaveData>(json);
+            Debug.Log("Подсказка в JSON: " + data.hasSeenControlsHint);
 
             if (!TryValidateSaveData(
                 data,
@@ -497,6 +511,7 @@ public class GameManager : MonoBehaviour
 
             coins = data.coins;
             upgradeLevels = (int[])data.upgradeLevels.Clone();
+            hasSeenControlsHint = data.hasSeenControlsHint;
 
             inventory.Clear();
             inventoryWeights.Clear();
@@ -518,13 +533,11 @@ public class GameManager : MonoBehaviour
 
     private bool ValidateSaveJsonTypes(string json)
     {
-        // Монеты должны быть целым числом.
         if (!Regex.IsMatch(
             json,
             "\"coins\"\\s*:\\s*-?\\d+\\s*[,}]"))
             return false;
 
-        // Все обязательные поля должны присутствовать.
         string[] requiredFields =
         {
         "upgradeLevels",
@@ -541,7 +554,6 @@ public class GameManager : MonoBehaviour
                 return false;
         }
 
-        // Проверяем типы элементов числовых массивов.
         if (!ValidateNumericArray(json, "upgradeLevels", true))
             return false;
 
@@ -551,6 +563,19 @@ public class GameManager : MonoBehaviour
         if (!ValidateNumericArray(json, "inventorySellPrices", true))
             return false;
 
+        bool hintFieldExists = Regex.IsMatch(
+            json,
+            "\"hasSeenControlsHint\"\\s*:"
+        );
+
+        if (hintFieldExists &&
+            !Regex.IsMatch(
+                json,
+                "\"hasSeenControlsHint\"\\s*:\\s*(true|false)\\s*[,}]"
+            ))
+        {
+            return false;
+        }
         return true;
     }
 
@@ -605,7 +630,6 @@ public class GameManager : MonoBehaviour
         if (data.coins < 0 || data.coins > MaxSavedCoins)
             return false;
 
-        // Должно быть ровно пять уровней улучшений.
         if (data.upgradeLevels == null ||
             data.upgradeLevels.Length != 5)
             return false;
@@ -672,6 +696,7 @@ public class GameManager : MonoBehaviour
 
         coins = 0;
         upgradeLevels = new int[5];
+        hasSeenControlsHint = false;
 
         if (inventory == null)
             inventory = new List<FishType>();
