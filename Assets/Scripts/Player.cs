@@ -12,6 +12,10 @@ public class Player : MonoBehaviour
     public float dashCooldown = 1f;
     public float doubleClickTime = 0.25f;
 
+    [Header("Visual")]
+public SpriteRenderer spriteRenderer; // перетащи сюда SpriteRenderer игрока
+private bool facingRight = true;
+
     private Vector3 underwaterVelocityRef;
 private float pierAcceleration = 30f; // ускорение на пирсе
 private float pierSlowRadius = 1.5f;  // радиус замедления у цели
@@ -56,9 +60,13 @@ private float pierSlowRadius = 1.5f;  // радиус замедления у ц
     public bool gameplayEnabled = false;
     private float lastClickTime = -1f;
     private float overweightDropTimer;
+    private Animator animator;
 
     void Start()
     {
+        animator = GetComponent<Animator>();
+
+
         body = GetComponent<Rigidbody2D>();
         harpoon = FindAnyObjectByType<Harpoon>();
         playerBounds = GetComponent<PlayerBounds>();
@@ -81,11 +89,37 @@ private float pierSlowRadius = 1.5f;  // радиус замедления у ц
 
         SetPierMode(true);
     }
+void FaceMouse()
+{
+    if (spriteRenderer == null || Camera.main == null)
+        return;
+
+    Vector3 mouseWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+    float dx = mouseWorld.x - transform.position.x;
+
+
+    // На пирсе — как было: мёртвая зона 0.05
+    if (Mathf.Abs(dx) < 0.05f)
+        return;
+
+    bool shouldFaceRight = dx > 0f;
+
+    if (shouldFaceRight != facingRight)
+    {
+        facingRight = shouldFaceRight;
+        spriteRenderer.flipX = !facingRight;
+    }
+}
 
     void Update()
     {
         if (!gameplayEnabled || Time.timeScale == 0f)
             return;
+
+            FaceMouse();
+
+            animator.SetBool("isMoving", isMoving);
+            animator.SetBool("isOnPier", isOnPier);
 
         if (isOnPier)
         {

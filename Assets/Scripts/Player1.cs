@@ -16,6 +16,7 @@ public class Player1 : MonoBehaviour
     private float lastClickTime = -1f;
     private Rigidbody2D rb;
 
+    Animator animator;
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();

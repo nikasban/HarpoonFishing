@@ -5,6 +5,7 @@ using UnityEngine.EventSystems;
 public class Harpoon : MonoBehaviour
 {
     public Transform player;
+    public GameObject GameObjPlayer;
 
     public enum state
     {
@@ -25,10 +26,15 @@ public class Harpoon : MonoBehaviour
 
     private bool isAvailable;
 
+    private Animator animator;
+
     void Awake()
     {
+
         spriteRenderers =
             GetComponentsInChildren<SpriteRenderer>(true);
+
+            animator = GameObjPlayer.GetComponent<Animator>();
 
         SetVisual(false);
     }
@@ -37,6 +43,7 @@ public class Harpoon : MonoBehaviour
     {
         FindPlayer();
 
+    
         if (player == null)
         {
             Debug.LogError("Harpoon: Player не найден!");
@@ -176,16 +183,23 @@ public class Harpoon : MonoBehaviour
                 player.position
             );
 
-            if (distance <= CurrentRange())
-            {
-                target = mouseWorld;
-                cur = state.toTarget;
+if (distance <= CurrentRange())
+{
+    target = mouseWorld;
+    cur = state.toTarget;
 
-                transform.position = player.position;
-                SetVisual(true);
+    transform.position = player.position;
 
-                Debug.Log("Harpoon: запущен!");
-            }
+    // === ПОВОРОТ К ЦЕЛИ ===
+    Vector3 dir = target - transform.position;
+    float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+    transform.rotation = Quaternion.Euler(0f, 0f, angle);
+    // ========================
+
+    SetVisual(true);
+    Debug.Log("Harpoon: запущен!");
+    animator.SetBool("isShooting", true);
+}
             else
             {
                 Debug.Log(
@@ -203,6 +217,7 @@ public class Harpoon : MonoBehaviour
                     transform.position,
                     player.position,
                     speed * Time.deltaTime
+                    
                 );
 
                 SetVisual(false);
@@ -210,11 +225,13 @@ public class Harpoon : MonoBehaviour
 
             case state.toTarget:
 
+
                 transform.position = Vector3.MoveTowards(
                     transform.position,
                     target,
                     speed * Time.deltaTime
                 );
+                                 
 
                 if (Vector3.Distance(
                     transform.position,
@@ -232,6 +249,7 @@ public class Harpoon : MonoBehaviour
                     player.position,
                     speed * Time.deltaTime
                 );
+                 
 
                 if (Vector3.Distance(
                     transform.position,
@@ -240,6 +258,7 @@ public class Harpoon : MonoBehaviour
                     transform.position = player.position;
                     cur = state.Following;
                     SetVisual(false);
+                    animator.SetBool("isShooting", false);
                 }
 
                 break;
