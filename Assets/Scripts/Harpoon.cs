@@ -156,6 +156,7 @@ public class Harpoon : MonoBehaviour
         if (cam == null)
             return;
         if (Input.GetMouseButtonDown(0) &&
+            !Player.ChestInteractionHandledThisFrame &&
             cur != state.Returning)
         {
             if (EventSystem.current != null &&

@@ -20,7 +20,7 @@ public class GameManager : MonoBehaviour
     [Min(0f)]
     public float maxWeight = 10f;
     [Min(1)]
-    public int maxUpgradeLevel = 5;
+    public int maxUpgradeLevel = 6;
     public float upgradeCostMultiplier = 1.6f;
 
     [Tooltip("Порядок: Гарпун, Обзор, Кислород, Мешок, Броня")]
@@ -72,6 +72,8 @@ public class GameManager : MonoBehaviour
     private const int MaxSavedCoins = 1000000000;
     private const int MaxSavedFish = 500;
     private const int MaxSavedFishPrice = 1000000000;
+    private readonly Dictionary<UpgradeType, int> lastUpgradePurchaseFrame =
+    new Dictionary<UpgradeType, int>();
 
     [Serializable]
     private class SaveData
@@ -157,7 +159,18 @@ public class GameManager : MonoBehaviour
             maxUpgradeLevel
         );
     }
+    public bool AreAllUpgradesMaxed()
+    {
+        EnsureUpgradeArray();
 
+        for (int i = 0; i < 5; i++)
+        {
+            if (GetUpgradeLevel((UpgradeType)i) < maxUpgradeLevel)
+                return false;
+        }
+
+        return true;
+    }
     public int GetUpgradeCost(UpgradeType type)
     {
         int index = (int)type;
@@ -188,6 +201,12 @@ public class GameManager : MonoBehaviour
 
         if (index < 0 || index >= upgradeLevels.Length)
             return false;
+        if (lastUpgradePurchaseFrame.TryGetValue(type, out int previousFrame) &&
+            previousFrame == Time.frameCount)
+        {
+
+            return false;
+        }
 
         if (GetUpgradeLevel(type) >= maxUpgradeLevel)
             return false;
@@ -196,6 +215,7 @@ public class GameManager : MonoBehaviour
 
         if (coins < cost)
             return false;
+        lastUpgradePurchaseFrame[type] = Time.frameCount;
 
         coins -= cost;
         upgradeLevels[index]++;
@@ -718,6 +738,16 @@ public class GameManager : MonoBehaviour
         SaveGame();
 
         Debug.Log("GameManager: создано новое базовое сохранение.");
+    }
+    public void StartNewGameAfterEnding()
+    {
+        lastUpgradePurchaseFrame.Clear();
+        ResetGameData("Завершено прохождение. Начато новое.");
+        Player player = FindAnyObjectByType<Player>();
+        if (player != null)
+            player.ApplyUpgradeStats();
+
+        Debug.Log("GameManager: новое прохождение подготовлено!");
     }
     public int InventoryCount => inventory.Count;
 }

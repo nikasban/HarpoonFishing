@@ -4,7 +4,9 @@ public class PauseUI : MonoBehaviour
 {
     [Header("UI")]
     [SerializeField] private GameObject pausePanel;
+    [SerializeField] private GameObject endingScreen;
     [SerializeField] private MainMenuUI mainMenuUI;
+
     private void Awake()
     {
         Time.timeScale = 1f;
@@ -42,9 +44,19 @@ public class PauseUI : MonoBehaviour
         if (pausePanel != null)
             pausePanel.SetActive(false);
 
+        if (endingScreen != null)
+            endingScreen.SetActive(false);
+
         if (mainMenuUI != null)
             mainMenuUI.ReturnToMainMenu();
         else
             Debug.LogError("PauseUI: MainMenuUI не назначен!");
+    }
+    public void ReturnToMainMenuAfterEnding()
+    {
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+        GameManager.Instance.StartNewGameAfterEnding();
+        mainMenuUI.ReloadSceneToMainMenu();
     }
 }

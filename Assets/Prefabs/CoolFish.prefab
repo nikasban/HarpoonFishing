@@ -107,7 +107,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Fish
   fishType: {fileID: 11400000, guid: dfbd542ded5738c42be335f3025813c1, type: 2}
   baseSpeed: 2
-  pickupSpeed: 8
+  pickupSpeed: 30
   steeringAcceleration: 12
   timidSteering: 10
   timidExitExtraRange: 0.75

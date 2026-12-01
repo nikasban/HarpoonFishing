@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class MainMenuUI : MonoBehaviour
 {
@@ -132,5 +133,12 @@ public class MainMenuUI : MonoBehaviour
 
         if (player != null)
             player.SetGameplayEnabled(false);
+    }
+    public void ReloadSceneToMainMenu()
+    {
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 }

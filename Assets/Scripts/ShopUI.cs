@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -11,8 +10,17 @@ public class ShopUI : MonoBehaviour
     public class UpgradeRowUI
     {
         public UpgradeType type;
-        public TMP_Text infoText;
         public Button buyButton;
+
+        [Header("Заполнение полоски по уровням")]
+        [Tooltip("Объект Fill должен иметь Image и занимать всю ширину фоновой полоски. Значения задаются отдельно для уровней 1–6: 0 = пусто, 1 = полностью заполнено.")]
+        public RectTransform progressBarFill;
+
+        [Range(0f, 1f)]
+        public float[] fillAmountsByLevel = new float[6]
+        {
+            0.1667f, 0.3333f, 0.5f, 0.6667f, 0.8333f, 1f
+        };
 
         [HideInInspector]
         public TMP_Text buyButtonText;
@@ -32,8 +40,7 @@ public class ShopUI : MonoBehaviour
     [SerializeField] private Button upgradeMenuButton;
     [SerializeField] private Button exitMenuButton;
     [SerializeField]
-    private UpgradeRowUI[] upgradeRows =
-        new UpgradeRowUI[5];
+    private UpgradeRowUI[] upgradeRows = new UpgradeRowUI[5];
     [SerializeField] private bool pauseGameWhileOpen = true;
 
     private bool initialized;
@@ -41,6 +48,11 @@ public class ShopUI : MonoBehaviour
     private bool showingUpgradePage;
 
     private float previousTimeScale = 1f;
+    private readonly Dictionary<UpgradeType, int> lastPurchaseFrame =
+        new Dictionary<UpgradeType, int>();
+
+    private readonly HashSet<Button> registeredBuyButtons =
+        new HashSet<Button>();
 
     void Awake()
     {
@@ -72,6 +84,15 @@ public class ShopUI : MonoBehaviour
             {
                 if (row == null || row.buyButton == null)
                     continue;
+                if (!registeredBuyButtons.Add(row.buyButton))
+                {
+                    Debug.LogError(
+                        "ShopUI: одна и та же кнопка покупки назначена нескольким строкам. " +
+                        "Проверь Upgrade Rows в Inspector.",
+                        row.buyButton
+                    );
+                    continue;
+                }
 
                 UpgradeType capturedType = row.type;
 
@@ -182,21 +203,17 @@ public class ShopUI : MonoBehaviour
         if (coinsText == null || GameManager.Instance == null)
             return;
 
-        coinsText.text =
-            "МОНЕТЫ: " + GameManager.Instance.coins;
+        coinsText.text = "МОНЕТЫ: " + GameManager.Instance.coins;
     }
 
     void RefreshSalePage()
     {
-        if (GameManager.Instance == null ||
-            saleInfoText == null)
+        if (GameManager.Instance == null || saleInfoText == null)
             return;
 
         GameManager gm = GameManager.Instance;
 
-        Dictionary<string, int> fishCounts =
-            new Dictionary<string, int>();
-
+        Dictionary<string, int> fishCounts = new Dictionary<string, int>();
         int totalValue = 0;
 
         for (int i = 0; i < gm.inventory.Count; i++)
@@ -218,7 +235,6 @@ public class ShopUI : MonoBehaviour
         }
 
         StringBuilder text = new StringBuilder();
-
         text.AppendLine("ТВОЙ УЛОВ");
         text.AppendLine();
 
@@ -229,11 +245,7 @@ public class ShopUI : MonoBehaviour
         else
         {
             foreach (var fish in fishCounts)
-            {
-                text.AppendLine(
-                    fish.Key + " x" + fish.Value
-                );
-            }
+                text.AppendLine(fish.Key + " x" + fish.Value);
         }
 
         text.AppendLine();
@@ -241,10 +253,7 @@ public class ShopUI : MonoBehaviour
             "Вес: " + gm.TotalWeight.ToString("F2") +
             " / " + gm.CurrentMaxWeight.ToString("F2") + " кг"
         );
-
-        text.AppendLine(
-            "Общая стоимость: " + totalValue + " монет"
-        );
+        text.AppendLine("Общая стоимость: " + totalValue + " монет");
 
         saleInfoText.text = text.ToString();
 
@@ -272,8 +281,7 @@ public class ShopUI : MonoBehaviour
 
     void RefreshUpgradePage()
     {
-        if (GameManager.Instance == null ||
-            upgradeRows == null)
+        if (GameManager.Instance == null || upgradeRows == null)
             return;
 
         GameManager gm = GameManager.Instance;
@@ -286,27 +294,55 @@ public class ShopUI : MonoBehaviour
             int level = gm.GetUpgradeLevel(row.type);
             int cost = gm.GetUpgradeCost(row.type);
 
-            if (row.infoText != null)
+            if (row.progressBarFill != null)
             {
-                row.infoText.text =
-                    GetUpgradeName(row.type) +
-                    "\nУровень: " + level +
-                    "/" + gm.maxUpgradeLevel +
-                    "\n" + GetUpgradeDescription(row.type, gm) +
-                    "\n" + GetCurrentEffect(row.type, gm);
+                Image fillImage = row.progressBarFill.GetComponent<Image>();
+
+                if (fillImage != null)
+                {
+                    fillImage.type = Image.Type.Filled;
+                    fillImage.fillMethod = Image.FillMethod.Horizontal;
+                    fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+
+                    int displayedLevel = Mathf.Clamp(level, 0, 6);
+
+                    if (displayedLevel == 0)
+                    {
+                        fillImage.fillAmount = 0f;
+                    }
+                    else if (row.fillAmountsByLevel != null &&
+                             row.fillAmountsByLevel.Length >= displayedLevel)
+                    {
+                        fillImage.fillAmount = Mathf.Clamp01(
+                            row.fillAmountsByLevel[displayedLevel - 1]
+                        );
+                    }
+                    else
+                    {
+                        Debug.LogWarning(
+                            "ShopUI: для улучшения " + row.type +
+                            " нужно задать шесть значений заполнения.",
+                            row.progressBarFill
+                        );
+                    }
+                }
+                else
+                {
+                    Debug.LogWarning(
+                        "ShopUI: на Progress Bar Fill отсутствует компонент Image для " + row.type,
+                        row.progressBarFill
+                    );
+                }
             }
 
             bool isMaxLevel = level >= gm.maxUpgradeLevel;
 
             if (row.buyButton != null)
-                row.buyButton.interactable =
-                    !isMaxLevel && gm.coins >= cost;
+                row.buyButton.interactable = !isMaxLevel && gm.coins >= cost;
 
             if (row.buyButtonText != null)
             {
-                row.buyButtonText.text = isMaxLevel
-                    ? "МАКС."
-                    : "КУПИТЬ\n" + cost;
+                row.buyButtonText.text = isMaxLevel ? "МАКС." : cost.ToString();
             }
         }
     }
@@ -316,8 +352,19 @@ public class ShopUI : MonoBehaviour
         if (GameManager.Instance == null)
             return;
 
-        bool success =
-            GameManager.Instance.TryPurchaseUpgrade(type);
+        if (lastPurchaseFrame.TryGetValue(type, out int previousFrame) &&
+            previousFrame == Time.frameCount)
+        {
+            Debug.LogWarning(
+                "ShopUI: повторная покупка " + type +
+                " в одном кадре проигнорирована. Проверь On Click у кнопки."
+            );
+            return;
+        }
+
+        lastPurchaseFrame[type] = Time.frameCount;
+
+        bool success = GameManager.Instance.TryPurchaseUpgrade(type);
 
         if (statusText != null)
         {
@@ -328,96 +375,5 @@ public class ShopUI : MonoBehaviour
 
         RefreshUpgradePage();
         RefreshCoins();
-    }
-
-    string GetUpgradeName(UpgradeType type)
-    {
-        switch (type)
-        {
-            case UpgradeType.HarpoonRange:
-                return "ДАЛЬНОСТЬ ГАРПУНА";
-
-            case UpgradeType.ViewRange:
-                return "ДАЛЬНОСТЬ ОБЗОРА";
-
-            case UpgradeType.OxygenCapacity:
-                return "КИСЛОРОДНЫЙ БАЛЛОН";
-
-            case UpgradeType.BagCapacity:
-                return "ВМЕСТИМОСТЬ МЕШКА";
-
-            case UpgradeType.Armor:
-                return "БРОНЯ";
-        }
-
-        return "УЛУЧШЕНИЕ";
-    }
-
-    string GetUpgradeDescription(
-        UpgradeType type,
-        GameManager gm)
-    {
-        switch (type)
-        {
-            case UpgradeType.HarpoonRange:
-                return "+" +
-                    gm.harpoonRangePerLevel +
-                    " к дальности гарпуна";
-
-            case UpgradeType.ViewRange:
-                return "Дополнительный обзор на глубине";
-
-            case UpgradeType.OxygenCapacity:
-                return "+" +
-                    gm.oxygenPerLevel +
-                    " секунд кислорода";
-
-            case UpgradeType.BagCapacity:
-                return "+" +
-                    gm.bagCapacityPerLevel +
-                    " кг к вместимости";
-
-            case UpgradeType.Armor:
-                return "Снижение входящего урона";
-        }
-
-        return "";
-    }
-
-    string GetCurrentEffect(
-        UpgradeType type,
-        GameManager gm)
-    {
-        int level = gm.GetUpgradeLevel(type);
-
-        switch (type)
-        {
-            case UpgradeType.HarpoonRange:
-                return "Текущий бонус: +" +
-                    (level * gm.harpoonRangePerLevel);
-
-            case UpgradeType.ViewRange:
-                return "Уровень обзора: " + level;
-
-            case UpgradeType.OxygenCapacity:
-                return "Дополнительно: +" +
-                    (level * gm.oxygenPerLevel) + " сек.";
-
-            case UpgradeType.BagCapacity:
-                return "Дополнительно: +" +
-                    (level * gm.bagCapacityPerLevel) + " кг";
-
-            case UpgradeType.Armor:
-                float reduction = Mathf.Clamp(
-                    level * gm.armorReductionPerLevel,
-                    0f,
-                    gm.maxArmorReduction
-                );
-
-                return "Снижение урона: -" +
-                    (reduction * 100f).ToString("F0") + "%";
-        }
-
-        return "";
     }
 }

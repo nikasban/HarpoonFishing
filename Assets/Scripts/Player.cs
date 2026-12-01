@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
+[DefaultExecutionOrder(-100)]
 public class Player : MonoBehaviour
 {
     [Header("Movement")]
@@ -13,12 +14,12 @@ public class Player : MonoBehaviour
     public float doubleClickTime = 0.25f;
 
     [Header("Visual")]
-public SpriteRenderer spriteRenderer; // перетащи сюда SpriteRenderer игрока
+public SpriteRenderer spriteRenderer;
 private bool facingRight = true;
 
     private Vector3 underwaterVelocityRef;
-private float pierAcceleration = 30f; // ускорение на пирсе
-private float pierSlowRadius = 1.5f;  // радиус замедления у цели
+private float pierAcceleration = 30f;
+private float pierSlowRadius = 1.5f;
 
     [Header("Stats")]
     public float oxygen;
@@ -61,7 +62,10 @@ private float pierSlowRadius = 1.5f;  // радиус замедления у ц
     private float lastClickTime = -1f;
     private float overweightDropTimer;
     private Animator animator;
+    private static int chestInteractionHandledFrame = -1;
 
+    public static bool ChestInteractionHandledThisFrame =>
+        chestInteractionHandledFrame == Time.frameCount;
     void Start()
     {
         animator = GetComponent<Animator>();
@@ -97,8 +101,6 @@ void FaceMouse()
     Vector3 mouseWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
     float dx = mouseWorld.x - transform.position.x;
 
-
-    // На пирсе — как было: мёртвая зона 0.05
     if (Mathf.Abs(dx) < 0.05f)
         return;
 
@@ -127,6 +129,12 @@ void FaceMouse()
             return;
         }
 
+        if (TryInteractWithTreasureChest())
+        {
+            isMoving = false;
+            return;
+        }
+
         oxygen -= Time.deltaTime;
 
         if (oxygen <= 0f)
@@ -151,7 +159,6 @@ void FixedUpdate()
 
     if (!isMoving)
     {
-        // плавно гасим горизонтальную скорость
         float vx = Mathf.MoveTowards(
             body.linearVelocity.x,
             0f,
@@ -181,12 +188,10 @@ void FixedUpdate()
         return;
     }
 
-    // замедление у цели (ease-out)
     float t = Mathf.Clamp01(distance / pierSlowRadius);
     float targetSpeed = Mathf.Lerp(0.5f, CurrentSpeed(), t);
     float targetVx = Mathf.Sign(difference) * targetSpeed;
 
-    // плавный разгон/торможение
     float newVx = Mathf.MoveTowards(
         body.linearVelocity.x,
         targetVx,
@@ -603,5 +608,37 @@ void FixedUpdate()
 
             elapsed += currentTick;
         }
+    }
+    private bool TryInteractWithTreasureChest()
+    {
+        if (!Input.GetMouseButtonDown(0))
+            return false;
+
+        if (Camera.main == null)
+            return false;
+
+        Vector3 mousePosition = GetMouseWorldPosition();
+
+        Collider2D[] hits = Physics2D.OverlapPointAll(mousePosition);
+
+        foreach (Collider2D hit in hits)
+        {
+            if (hit == null)
+                continue;
+
+            TreasureChest chest =
+                hit.GetComponentInParent<TreasureChest>();
+
+            if (chest == null)
+                continue;
+
+            chestInteractionHandledFrame = Time.frameCount;
+
+            chest.Interact();
+
+            return true;
+        }
+
+        return false;
     }
 }
